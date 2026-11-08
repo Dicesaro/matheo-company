@@ -70,12 +70,13 @@ export async function markAttendance(personName: string) {
       check_out: null,
     })
 
-    if (error) return { error: error.message }
-    revalidatePath('/admin/asistencias')
-    return { success: true }
-  }
+  if (error) return { error: error.message }
+  revalidatePath('/admin/asistencias')
+  revalidatePath('/asistencias')
+  return { success: true }
+}
 
-  if (existing.check_in && !existing.check_out) {
+if (existing.check_in && !existing.check_out) {
     const { error } = await supabase
       .from('attendances')
       .update({
@@ -86,6 +87,7 @@ export async function markAttendance(personName: string) {
 
     if (error) return { error: error.message }
     revalidatePath('/admin/asistencias')
+    revalidatePath('/asistencias')
     return { success: true }
   }
 
@@ -103,5 +105,6 @@ export async function markAttendance(personName: string) {
 
   if (error) return { error: error.message }
   revalidatePath('/admin/asistencias')
+  revalidatePath('/asistencias')
   return { success: true }
 }
