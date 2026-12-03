@@ -15,7 +15,6 @@ import {
   X,
   ChevronRight,
   Users,
-  Wallet,
   Clock,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -28,12 +27,7 @@ const mainNav = [
   { href: '/admin/marcas', label: 'Marcas', icon: Building2 },
   { href: '/admin/banners', label: 'Banners', icon: GalleryHorizontal },
   { href: '/admin/clientes', label: 'Clientes', icon: Users },
-  { href: '/admin/cuenta-corriente', label: 'Cuenta corriente', icon: Wallet },
-  { href: '/asistencias', label: 'Asistencias', icon: Clock },
-  { href: '/admin/cuenta-yape', label: 'Cuenta Yape', icon: Wallet },
-  { href: '/admin/cuenta-leonel', label: 'Cuenta Leonel', icon: Wallet },
-  { href: '/admin/wuardadito-mercaderia', label: 'Wuardadito Mercadería', icon: Wallet },
-  { href: '/admin/wuardadito-empresa', label: 'Wuardadito Empresa', icon: Wallet },
+  { href: '/admin/asistencias', label: 'Asistencias', icon: Clock },
   { href: '/admin/contactos', label: 'Mensajes', icon: Mail, badge: true },
   { href: '/admin/facturas', label: 'Facturas', icon: FileText },
 ]

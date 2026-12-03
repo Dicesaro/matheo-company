@@ -72,7 +72,6 @@ export async function markAttendance(personName: string) {
 
   if (error) return { error: error.message }
   revalidatePath('/admin/asistencias')
-  revalidatePath('/asistencias')
   return { success: true }
 }
 
@@ -87,7 +86,6 @@ if (existing.check_in && !existing.check_out) {
 
     if (error) return { error: error.message }
     revalidatePath('/admin/asistencias')
-    revalidatePath('/asistencias')
     return { success: true }
   }
 
@@ -105,6 +103,5 @@ if (existing.check_in && !existing.check_out) {
 
   if (error) return { error: error.message }
   revalidatePath('/admin/asistencias')
-  revalidatePath('/asistencias')
   return { success: true }
 }

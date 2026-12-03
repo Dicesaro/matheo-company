@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google'
 import "./globals.css";
 import AppShell from '@/components/layout/AppShell';
 import { GoogleTagManager } from '@next/third-parties/google';
+import { SnowfallOverlay } from "@/components/ui/snowfall";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -26,6 +27,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={plusJakarta.variable}>
       <body className="antialiased font-sans">
+      <SnowfallOverlay />
         <AppShell>{children}</AppShell>
         {gtmId && <GoogleTagManager gtmId={gtmId} />}
       </body>
