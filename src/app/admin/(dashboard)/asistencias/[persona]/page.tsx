@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { ArrowLeft, CalendarDays, Clock, LogIn, LogOut } from 'lucide-react'
 import { getAttendanceHistory } from '@/lib/actions/attendances'
 import { ATTENDANCE_PEOPLE } from '@/lib/constants/attendance'
-import { getLateMinutes, getOvertimeMinutes, formatMinutes } from '@/lib/utils/attendance'
-import { Button } from '@/components/ui/button'
+import { getLateMinutes, getOvertimeMinutes, formatMinutes, getShiftForDate } from '@/lib/utils/attendance'
+import AttendanceHistoryFilters from '@/components/admin/AttendanceHistoryFilters'
 
 function formatDate(dateStr: string) {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -28,21 +28,24 @@ function formatTime(iso: string | null) {
 
 export default async function AttendanceHistoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ persona: string }>
+  searchParams: Promise<{ mes?: string; fecha?: string }>
 }) {
   const { persona } = await params
+  const { mes, fecha } = await searchParams
   const personName = decodeURIComponent(persona)
 
   const person = ATTENDANCE_PEOPLE.find((p) => p.name === personName)
   if (!person) notFound()
 
-  const history = await getAttendanceHistory(personName)
+  const history = await getAttendanceHistory(personName, { month: mes, date: fecha })
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between animate-slide-up-fade">
-        <div>
+        <div className="sm:flex-1">
           <div className="flex items-center gap-2">
             <Link
               href="/admin/asistencias"
@@ -55,11 +58,15 @@ export default async function AttendanceHistoryPage({
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
             Historial de {person.name}
           </h1>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-gray-500">
-            <Clock className="h-3.5 w-3.5" />
-            Horario: {person.shiftStart} - {person.shiftEnd}
-          </p>
+          <div className="mt-0.5 flex flex-col gap-0.5 text-sm text-gray-500">
+            <p className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5" />
+              Lunes a viernes: {person.schedule.weekday.start} - {person.schedule.weekday.end}
+            </p>
+            <p className="pl-5">Sábados: {person.schedule.saturday.start} - {person.schedule.saturday.end}</p>
+          </div>
         </div>
+        <AttendanceHistoryFilters />
         <div className="flex items-center gap-2 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
           <CalendarDays className="h-4 w-4 text-gray-400" />
           <span className="text-sm text-gray-600">
@@ -100,19 +107,21 @@ export default async function AttendanceHistoryPage({
                     <div className="flex flex-col items-center gap-2">
                       <CalendarDays className="h-8 w-8 text-gray-300" />
                       <p className="text-sm text-gray-500">
-                        Aún no hay historial registrado para esta persona
+                        {mes || fecha
+                          ? 'No hay registros para el filtro seleccionado'
+                          : 'Aún no hay historial registrado para esta persona'}
                       </p>
                     </div>
                   </td>
                 </tr>
               ) : (
                 history.map((record) => {
-                  const lateMinutes = record.check_in
-                    ? getLateMinutes(record.check_in, person.shiftStart, record.attendance_date)
-                    : 0
+                  const shift = getShiftForDate(record.attendance_date, person.schedule)
+                  const lateMinutes =
+                    record.check_in && shift ? getLateMinutes(record.check_in, shift.start) : 0
                   const overtimeMinutes =
-                    record.check_in && record.check_out
-                      ? getOvertimeMinutes(record.check_out, person.shiftEnd, record.attendance_date)
+                    record.check_in && record.check_out && shift
+                      ? getOvertimeMinutes(record.check_out, shift.end)
                       : 0
                   const isCompleted = !!(record.check_in && record.check_out)
                   const isPending = !!(record.check_in && !record.check_out)

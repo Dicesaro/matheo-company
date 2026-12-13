@@ -1,14 +1,16 @@
+import type { AttendanceSchedule, DayShift } from '@/lib/constants/attendance'
+
 function parseTimeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number)
   return (h || 0) * 60 + (m || 0)
 }
 
-function minutesToDate(dateStr: string, timeStr: string): Date {
-  const [y, mo, d] = dateStr.split('-').map(Number)
-  const mins = parseTimeToMinutes(timeStr)
-  const h = Math.floor(mins / 60)
-  const mm = mins % 60
-  return new Date(y, mo - 1, d, h, mm, 0, 0)
+export function getShiftForDate(dateStr: string, schedule: AttendanceSchedule): DayShift | null {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const day = new Date(y, m - 1, d).getDay()
+  if (day === 0) return null
+  if (day === 6) return schedule.saturday
+  return schedule.weekday
 }
 
 function getMinutesSinceMidnightInLima(iso: string): number {
@@ -32,7 +34,7 @@ function getMinutesSinceMidnightInLima(iso: string): number {
   }
 }
 
-export function getLateMinutes(checkInIso: string, shiftStart: string, dateStr: string): number {
+export function getLateMinutes(checkInIso: string, shiftStart: string): number {
   const checkInMins = getMinutesSinceMidnightInLima(checkInIso)
   const shiftStartMins = parseTimeToMinutes(shiftStart)
   const diff = checkInMins - shiftStartMins
@@ -40,7 +42,7 @@ export function getLateMinutes(checkInIso: string, shiftStart: string, dateStr: 
   return diff
 }
 
-export function getOvertimeMinutes(checkOutIso: string | null, shiftEnd: string, dateStr: string): number {
+export function getOvertimeMinutes(checkOutIso: string | null, shiftEnd: string): number {
   if (!checkOutIso) return 0
   const checkOutMins = getMinutesSinceMidnightInLima(checkOutIso)
   const shiftEndMins = parseTimeToMinutes(shiftEnd)

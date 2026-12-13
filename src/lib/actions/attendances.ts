@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase-server'
 import { getMutationClient } from '@/lib/supabase-admin'
+import { ATTENDANCE_PEOPLE } from '@/lib/constants/attendance'
+import { getShiftForDate } from '@/lib/utils/attendance'
 
 export interface Attendance {
   id: string
@@ -35,14 +37,28 @@ export async function getTodayAttendances(): Promise<Attendance[]> {
   return (data ?? []) as Attendance[]
 }
 
-export async function getAttendanceHistory(personName: string): Promise<Attendance[]> {
+export async function getAttendanceHistory(
+  personName: string,
+  filters?: { month?: string; date?: string },
+): Promise<Attendance[]> {
   const supabase = await createClient()
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('attendances')
     .select('*')
     .eq('person_name', personName)
-    .order('attendance_date', { ascending: false })
+
+  if (filters?.date) {
+    query = query.eq('attendance_date', filters.date)
+  } else if (filters?.month) {
+    const [y, m] = filters.month.split('-').map(Number)
+    const lastDay = new Date(y, m, 0).getDate()
+    const start = `${filters.month}-01`
+    const end = `${filters.month}-${String(lastDay).padStart(2, '0')}`
+    query = query.gte('attendance_date', start).lte('attendance_date', end)
+  }
+
+  const { data, error } = await query.order('attendance_date', { ascending: false })
 
   if (error) throw new Error(error.message)
   return (data ?? []) as Attendance[]
@@ -52,6 +68,10 @@ export async function markAttendance(personName: string) {
   const supabase = await getMutationClient()
   const today = getTodayDate()
   const now = new Date().toISOString()
+  const person = ATTENDANCE_PEOPLE.find((p) => p.name === personName)
+  if (!person) return { error: 'Persona no válida' }
+  const shift = getShiftForDate(today, person.schedule)
+  if (!shift) return { error: 'Hoy no hay horario laboral' }
 
   const { data: existing, error: fetchError } = await supabase
     .from('attendances')

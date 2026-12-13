@@ -10,9 +10,8 @@ import { Clock, LogIn, LogOut, CheckCircle2, CalendarDays } from 'lucide-react'
 
 interface AttendanceCardProps {
   personName: string
-  shiftStart: string
-  shiftEnd: string
-  attendanceDate: string
+  shiftStart: string | null
+  shiftEnd: string | null
   checkIn: string | null
   checkOut: string | null
 }
@@ -21,14 +20,15 @@ export default function AttendanceCard({
   personName,
   shiftStart,
   shiftEnd,
-  attendanceDate,
   checkIn,
   checkOut,
 }: AttendanceCardProps) {
   const [isPending, startTransition] = useTransition()
+  const hasShift = !!(shiftStart && shiftEnd)
 
-  const lateMinutes = checkIn ? getLateMinutes(checkIn, shiftStart, attendanceDate) : 0
-  const overtimeMinutes = checkIn && checkOut ? getOvertimeMinutes(checkOut, shiftEnd, attendanceDate) : 0
+  const lateMinutes = checkIn && hasShift ? getLateMinutes(checkIn, shiftStart) : 0
+  const overtimeMinutes =
+    checkIn && checkOut && hasShift ? getOvertimeMinutes(checkOut, shiftEnd) : 0
 
   const handleClick = () => {
     startTransition(async () => {
@@ -61,9 +61,7 @@ export default function AttendanceCard({
           <h3 className="text-lg font-semibold text-gray-900">{personName}</h3>
           <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
             <Clock className="h-3.5 w-3.5" />
-            <span>
-              Horario: {shiftStart} - {shiftEnd}
-            </span>
+            <span>{hasShift ? `Horario: ${shiftStart} - ${shiftEnd}` : 'Sin horario hoy'}</span>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -120,7 +118,13 @@ export default function AttendanceCard({
       </div>
 
       <div className="mt-4">
-        {!hasCheckedIn && (
+        {!hasShift && (
+          <Button disabled className="w-full" variant="outline">
+            Sin horario hoy
+          </Button>
+        )}
+
+        {hasShift && !hasCheckedIn && (
           <Button
             onClick={handleClick}
             disabled={isPending}
@@ -131,7 +135,7 @@ export default function AttendanceCard({
           </Button>
         )}
 
-        {hasCheckedIn && !hasCheckedOut && (
+        {hasShift && hasCheckedIn && !hasCheckedOut && (
           <Button
             onClick={handleClick}
             disabled={isPending}
@@ -142,7 +146,7 @@ export default function AttendanceCard({
           </Button>
         )}
 
-        {isCompleted && (
+        {hasShift && isCompleted && (
           <Button disabled className="w-full" variant="outline">
             <CheckCircle2 className="mr-2 h-4 w-4" />
             Completado
